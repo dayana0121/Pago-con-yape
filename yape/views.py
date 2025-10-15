@@ -1,0 +1,40 @@
+from django.shortcuts import render
+import json
+import requests
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.conf import settings
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+def yape_view(request):
+    return render(request, 'yape.html')
+
+@csrf_exempt
+def procesar_pago(request):
+    if request.method == "POST":
+        data = json.loads(request.body)
+        token = data.get("token")
+
+        # Aquí usas tu ACCESS_TOKEN privado
+        headers = {
+            "Authorization": f"Bearer {settings.MERCADOPAGO_ACCESS_TOKEN}",
+            "Content-Type": "application/json",
+        }
+
+        payload = {
+            "transaction_amount": 1.00,  # monto de prueba
+            "token": token,
+            "description": "Pago de prueba con Yape",
+            "installments": 1,
+            "payment_method_id": "yape",
+        }
+
+        response = requests.post("https://api.mercadopago.com/v1/payments", headers=headers, json=payload)
+        resp_data = response.json()
+
+        return JsonResponse({"message": "✅ Pago procesado correctamente", "data": resp_data})
+
+    return JsonResponse({"message": "Método no permitido"}, status=405)
